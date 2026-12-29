@@ -1,0 +1,146 @@
+{
+  "schema": "pk-audit.golden/0.1",
+  "suite_id": "cmin_tmin",
+  "title": "Pharmpy #5122 boundary cases — Cmin/Tmin vs Ctrough (label-invariant)",
+  "source": "pharmpy/pharmpy#5122 — get_concentration_parameters_from_data() compares idxmax() index labels with GroupBy.indices row positions; pharmpy-core 2.4.0 / main@adadf551e3",
+  "updated": "2026-12-29 21:50 KST",
+  "conventions": {
+    "Cmax": "maximum observed concentration",
+    "Tmax": "sampling time of the first occurrence of Cmax",
+    "Cmin": "minimum observed concentration strictly after the first occurrence of Cmax (time-ordered positions); first reach on ties; null if no observation follows Cmax",
+    "Tmin": "sampling time of Cmin; null when Cmin is null",
+    "Ctrough": "observed concentration at the end of the dosing interval, TAD == tau; null when no sample lies at tau",
+    "index_labels": "row labels carried by the source dataset; Pharmpy add_time_after_dose() assigns 1..N so the dose row is 1 and observations are 2,3,4. Labels must never change Cmin/Tmin.",
+    "time_unit": "h",
+    "conc_unit": "mg/L",
+    "dose_time": 0.0
+  },
+  "cases": [
+    {
+      "case_id": "pharmpy-5122-01-10-4-6",
+      "sequence": "10 -> 4 -> 6",
+      "note": "1-based labels (dose row = 1, observations = 2,3,4). Cmin is 4 at TAD 2; the interval end at TAD 3 is 6, so Ctrough = 6 differs from Cmin. Pharmpy 2.4.0 returned Cmin 6.0 (Tmin 3.0) — the Ctrough value — because the observation right after Cmax was dropped.",
+      "input": {
+        "time": [1.0, 2.0, 3.0],
+        "conc": [10.0, 4.0, 6.0],
+        "index_labels": [2, 3, 4],
+        "dose_time": 0.0,
+        "tau": 3.0,
+        "time_unit": "h",
+        "conc_unit": "mg/L"
+      },
+      "expected": {
+        "Cmax": 10.0,
+        "Tmax": 1.0,
+        "Cmin": 4.0,
+        "Tmin": 2.0,
+        "Ctrough": 6.0
+      }
+    },
+    {
+      "case_id": "pharmpy-5122-02-10-4",
+      "sequence": "10 -> 4",
+      "note": "Two observations: the only post-Cmax point is 4 at TAD 2. tau = 3 with no sample at TAD 3, so Ctrough is undefined (null) and must not be filled with 4. Pharmpy 2.4.0 returned Cmin NaN (expected 4).",
+      "input": {
+        "time": [1.0, 2.0],
+        "conc": [10.0, 4.0],
+        "index_labels": [2, 3],
+        "dose_time": 0.0,
+        "tau": 3.0,
+        "time_unit": "h",
+        "conc_unit": "mg/L"
+      },
+      "expected": {
+        "Cmax": 10.0,
+        "Tmax": 1.0,
+        "Cmin": 4.0,
+        "Tmin": 2.0,
+        "Ctrough": null
+      }
+    },
+    {
+      "case_id": "pharmpy-5122-03-10-6-4",
+      "sequence": "10 -> 6 -> 4",
+      "note": "The last observation is the minimum, so Pharmpy 2.4.0 agrees by coincidence (4.0 @ 3.0). Cmin is also the interval-end sample, so Cmin == Ctrough == 4.",
+      "input": {
+        "time": [1.0, 2.0, 3.0],
+        "conc": [10.0, 6.0, 4.0],
+        "index_labels": [2, 3, 4],
+        "dose_time": 0.0,
+        "tau": 3.0,
+        "time_unit": "h",
+        "conc_unit": "mg/L"
+      },
+      "expected": {
+        "Cmax": 10.0,
+        "Tmax": 1.0,
+        "Cmin": 4.0,
+        "Tmin": 3.0,
+        "Ctrough": 4.0
+      }
+    },
+    {
+      "case_id": "pharmpy-5122-04-3-6-10",
+      "sequence": "3 -> 6 -> 10",
+      "note": "Monotonically increasing: Cmax is the last observation, no observation follows it, so Cmin/Tmin are undefined (null). Ctrough = 10 at TAD 3 still exists and must not be written into Cmin.",
+      "input": {
+        "time": [1.0, 2.0, 3.0],
+        "conc": [3.0, 6.0, 10.0],
+        "index_labels": [2, 3, 4],
+        "dose_time": 0.0,
+        "tau": 3.0,
+        "time_unit": "h",
+        "conc_unit": "mg/L"
+      },
+      "expected": {
+        "Cmax": 10.0,
+        "Tmax": 3.0,
+        "Cmin": null,
+        "Tmin": null,
+        "Ctrough": 10.0
+      }
+    },
+    {
+      "case_id": "pharmpy-5122-05-10-4-4-tie",
+      "sequence": "10 -> 4 -> 4",
+      "note": "Tie at the minimum: the first reach (TAD 2) must be reported. A Cmin-only check passes either way (4 == 4); under the #5122 label/position mechanism (1-based labels) Pharmpy 2.4.0 returns Cmin 4.0 but Tmin 3.0 — the Tmin trap (mechanism-derived, not separately run in the #5122 audit).",
+      "input": {
+        "time": [1.0, 2.0, 3.0],
+        "conc": [10.0, 4.0, 4.0],
+        "index_labels": [2, 3, 4],
+        "dose_time": 0.0,
+        "tau": 3.0,
+        "time_unit": "h",
+        "conc_unit": "mg/L"
+      },
+      "expected": {
+        "Cmax": 10.0,
+        "Tmax": 1.0,
+        "Cmin": 4.0,
+        "Tmin": 2.0,
+        "Ctrough": 4.0
+      }
+    },
+    {
+      "case_id": "pharmpy-5122-06-2-10-6",
+      "sequence": "2 -> 10 -> 6",
+      "note": "Cmax is the middle point (TAD 2); the only post-Cmax observation is 6 at TAD 3, which is also the interval end (Cmin == Ctrough == 6). Under the #5122 mechanism (1-based labels) the single post-Cmax row is dropped and Cmin comes back NaN (mechanism-derived, not separately run in the #5122 audit).",
+      "input": {
+        "time": [1.0, 2.0, 3.0],
+        "conc": [2.0, 10.0, 6.0],
+        "index_labels": [2, 3, 4],
+        "dose_time": 0.0,
+        "tau": 3.0,
+        "time_unit": "h",
+        "conc_unit": "mg/L"
+      },
+      "expected": {
+        "Cmax": 10.0,
+        "Tmax": 2.0,
+        "Cmin": 6.0,
+        "Tmin": 3.0,
+        "Ctrough": 6.0
+      }
+    }
+  ]
+}

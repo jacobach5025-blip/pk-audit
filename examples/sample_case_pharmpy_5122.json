@@ -1,0 +1,21 @@
+{
+  "schema": "pk-audit.case/0.1",
+  "case_id": "pharmpy-5122-reported-10-4-6",
+  "title": "pharmpy-core 2.4.0 output for 10 -> 4 -> 6 (Cmin 6.0, Tmin 3.0 vs expected 4.0, 2.0)",
+  "source": "pharmpy/pharmpy#5122 — get_concentration_parameters_from_data(), pharmpy-core 2.4.0 / main@adadf551e3",
+  "input": {
+    "time": [1.0, 2.0, 3.0],
+    "conc": [10.0, 4.0, 6.0],
+    "index_labels": [2, 3, 4],
+    "dose_time": 0.0,
+    "tau": 3.0,
+    "time_unit": "h",
+    "conc_unit": "mg/L"
+  },
+  "reported": {
+    "Cmax": 10.0,
+    "Tmax": 1.0,
+    "Cmin": 6.0,
+    "Tmin": 3.0
+  }
+}

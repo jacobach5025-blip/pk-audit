@@ -1,0 +1,1631 @@
+{
+  "tool": "pk-audit",
+  "version": "0.1.0",
+  "generated_kst": "2026-12-29 21:51 KST",
+  "golden": {
+    "suite_id": "cmin_tmin",
+    "title": "Pharmpy #5122 boundary cases — Cmin/Tmin vs Ctrough (label-invariant)",
+    "source": "pharmpy/pharmpy#5122 — get_concentration_parameters_from_data() compares idxmax() index labels with GroupBy.indices row positions; pharmpy-core 2.4.0 / main@adadf551e3",
+    "updated": "2026-12-29 21:50 KST",
+    "conventions": {
+      "Cmax": "maximum observed concentration",
+      "Tmax": "sampling time of the first occurrence of Cmax",
+      "Cmin": "minimum observed concentration strictly after the first occurrence of Cmax (time-ordered positions); first reach on ties; null if no observation follows Cmax",
+      "Tmin": "sampling time of Cmin; null when Cmin is null",
+      "Ctrough": "observed concentration at the end of the dosing interval, TAD == tau; null when no sample lies at tau",
+      "index_labels": "row labels carried by the source dataset; Pharmpy add_time_after_dose() assigns 1..N so the dose row is 1 and observations are 2,3,4. Labels must never change Cmin/Tmin.",
+      "time_unit": "h",
+      "conc_unit": "mg/L",
+      "dose_time": 0.0
+    },
+    "rows": [
+      {
+        "case_id": "pharmpy-5122-01-10-4-6",
+        "sequence": "10 -> 4 -> 6",
+        "note": "1-based labels (dose row = 1, observations = 2,3,4). Cmin is 4 at TAD 2; the interval end at TAD 3 is 6, so Ctrough = 6 differs from Cmin. Pharmpy 2.4.0 returned Cmin 6.0 (Tmin 3.0) — the Ctrough value — because the observation right after Cmax was dropped.",
+        "time": [
+          1.0,
+          2.0,
+          3.0
+        ],
+        "conc": [
+          10.0,
+          4.0,
+          6.0
+        ],
+        "index_labels": [
+          2,
+          3,
+          4
+        ],
+        "tau": 3.0,
+        "expected": {
+          "Cmax": 10.0,
+          "Tmax": 1.0,
+          "Cmin": 4.0,
+          "Tmin": 2.0,
+          "Ctrough": 6.0
+        },
+        "computed": {
+          "Cmax": 10.0,
+          "Tmax": 1.0,
+          "Cmin": 4.0,
+          "Tmin": 2.0,
+          "Ctrough": 6.0
+        },
+        "label_invariance": {
+          "schemes": {
+            "as_given": {
+              "labels": [
+                2,
+                3,
+                4
+              ],
+              "Cmin": 4.0,
+              "Tmin": 2.0
+            },
+            "zero_based": {
+              "labels": [
+                0,
+                1,
+                2
+              ],
+              "Cmin": 4.0,
+              "Tmin": 2.0
+            },
+            "one_based": {
+              "labels": [
+                1,
+                2,
+                3
+              ],
+              "Cmin": 4.0,
+              "Tmin": 2.0
+            },
+            "ten_based": {
+              "labels": [
+                10,
+                11,
+                12
+              ],
+              "Cmin": 4.0,
+              "Tmin": 2.0
+            }
+          },
+          "invariant": true,
+          "value": {
+            "Cmin": 4.0,
+            "Tmin": 2.0
+          }
+        },
+        "results": [
+          {
+            "rule_id": "PK-01",
+            "title": "Cmin / Tmin — minimum observed concentration strictly after the first Cmax",
+            "status": "PASS",
+            "message": "independent Cmin=4 @ Tmin=2 matches expected.Cmin, expected.Tmin",
+            "evidence": {
+              "conc_by_time": [
+                10.0,
+                4.0,
+                6.0
+              ],
+              "time_sorted": [
+                1.0,
+                2.0,
+                3.0
+              ],
+              "index_labels_sorted": [
+                2,
+                3,
+                4
+              ],
+              "computed": {
+                "Cmin": 4.0,
+                "Tmin": 2.0,
+                "Cmax": 10.0,
+                "Tmax": 1.0
+              },
+              "ties": {
+                "times_at_cmax": [
+                  1.0
+                ],
+                "n_at_cmax": 1,
+                "times_at_cmin_after_cmax": [
+                  2.0
+                ],
+                "n_at_cmin_after_cmax": 1,
+                "tie_rule": "first occurrence"
+              },
+              "definition": "min over observations strictly after the first Cmax, time-ordered positions; first reach on ties",
+              "targets": {
+                "expected.Cmin": 4.0,
+                "expected.Tmin": 2.0
+              }
+            },
+            "remediation": ""
+          },
+          {
+            "rule_id": "PK-02",
+            "title": "Cmin vs Ctrough — the minimum after Cmax is not the end-of-interval sample",
+            "status": "PASS",
+            "message": "Cmin=4 @ Tmin=2 and Ctrough=6 @ TAD=3 are handled as distinct fields and match expected.Ctrough",
+            "evidence": {
+              "tau": 3.0,
+              "dose_time": 0.0,
+              "computed": {
+                "Cmin": 4.0,
+                "Tmin": 2.0,
+                "Ctrough": 6.0,
+                "Ctrough_time": 3.0
+              },
+              "samples_at_tau": [
+                3.0
+              ],
+              "distinct_fields": [
+                "Cmin/Tmin",
+                "Ctrough/Ttrough"
+              ],
+              "targets": {
+                "expected.Ctrough": 6.0
+              },
+              "conflation_suspected": false
+            },
+            "remediation": ""
+          },
+          {
+            "rule_id": "PK-03",
+            "title": "Cmax / Tmax — maximum observed concentration and its first sampling time",
+            "status": "PASS",
+            "message": "independent Cmax=10 @ Tmax=1 matches expected.Cmax, expected.Tmax",
+            "evidence": {
+              "computed": {
+                "Cmax": 10.0,
+                "Tmax": 1.0
+              },
+              "observed_times": [
+                1.0,
+                2.0,
+                3.0
+              ],
+              "ties": {
+                "times_at_cmax": [
+                  1.0
+                ],
+                "n_at_cmax": 1,
+                "times_at_cmin_after_cmax": [
+                  2.0
+                ],
+                "n_at_cmin_after_cmax": 1,
+                "tie_rule": "first occurrence"
+              },
+              "definition": "max observed concentration; Tmax = first observed sampling time reaching it",
+              "targets": {
+                "expected.Cmax": 10.0,
+                "expected.Tmax": 1.0
+              }
+            },
+            "remediation": ""
+          },
+          {
+            "rule_id": "PK-06",
+            "title": "tau boundaries and unit dimensions",
+            "status": "PASS",
+            "message": "units recognized (mg/L, h), tau=3.0 h, TAD within [0, tau]",
+            "evidence": {
+              "time_unit": "h",
+              "conc_unit": "mg/L",
+              "tau": 3.0,
+              "dose_time": 0.0,
+              "recognized_conc_units": [
+                "g/L",
+                "mg/L",
+                "mg/mL",
+                "ng/L",
+                "ng/mL",
+                "pg/mL",
+                "ug/L",
+                "ug/mL",
+                "µg/L",
+                "µg/mL"
+              ],
+              "recognized_time_units": [
+                "h",
+                "hour",
+                "hr",
+                "min",
+                "s"
+              ],
+              "tad_range": [
+                1.0,
+                3.0
+              ],
+              "beyond_tau": [],
+              "pre_dose": [],
+              "unit_conversion": {
+                "input": {
+                  "conc_unit": "mg/L",
+                  "time_unit": "h"
+                },
+                "reported_units": {
+                  "conc_unit": "mg/L",
+                  "time_unit": "h"
+                }
+              }
+            },
+            "remediation": ""
+          }
+        ],
+        "status": "PASS"
+      },
+      {
+        "case_id": "pharmpy-5122-02-10-4",
+        "sequence": "10 -> 4",
+        "note": "Two observations: the only post-Cmax point is 4 at TAD 2. tau = 3 with no sample at TAD 3, so Ctrough is undefined (null) and must not be filled with 4. Pharmpy 2.4.0 returned Cmin NaN (expected 4).",
+        "time": [
+          1.0,
+          2.0
+        ],
+        "conc": [
+          10.0,
+          4.0
+        ],
+        "index_labels": [
+          2,
+          3
+        ],
+        "tau": 3.0,
+        "expected": {
+          "Cmax": 10.0,
+          "Tmax": 1.0,
+          "Cmin": 4.0,
+          "Tmin": 2.0,
+          "Ctrough": null
+        },
+        "computed": {
+          "Cmax": 10.0,
+          "Tmax": 1.0,
+          "Cmin": 4.0,
+          "Tmin": 2.0,
+          "Ctrough": null
+        },
+        "label_invariance": {
+          "schemes": {
+            "as_given": {
+              "labels": [
+                2,
+                3
+              ],
+              "Cmin": 4.0,
+              "Tmin": 2.0
+            },
+            "zero_based": {
+              "labels": [
+                0,
+                1
+              ],
+              "Cmin": 4.0,
+              "Tmin": 2.0
+            },
+            "one_based": {
+              "labels": [
+                1,
+                2
+              ],
+              "Cmin": 4.0,
+              "Tmin": 2.0
+            },
+            "ten_based": {
+              "labels": [
+                10,
+                11
+              ],
+              "Cmin": 4.0,
+              "Tmin": 2.0
+            }
+          },
+          "invariant": true,
+          "value": {
+            "Cmin": 4.0,
+            "Tmin": 2.0
+          }
+        },
+        "results": [
+          {
+            "rule_id": "PK-01",
+            "title": "Cmin / Tmin — minimum observed concentration strictly after the first Cmax",
+            "status": "PASS",
+            "message": "independent Cmin=4 @ Tmin=2 matches expected.Cmin, expected.Tmin",
+            "evidence": {
+              "conc_by_time": [
+                10.0,
+                4.0
+              ],
+              "time_sorted": [
+                1.0,
+                2.0
+              ],
+              "index_labels_sorted": [
+                2,
+                3
+              ],
+              "computed": {
+                "Cmin": 4.0,
+                "Tmin": 2.0,
+                "Cmax": 10.0,
+                "Tmax": 1.0
+              },
+              "ties": {
+                "times_at_cmax": [
+                  1.0
+                ],
+                "n_at_cmax": 1,
+                "times_at_cmin_after_cmax": [
+                  2.0
+                ],
+                "n_at_cmin_after_cmax": 1,
+                "tie_rule": "first occurrence"
+              },
+              "definition": "min over observations strictly after the first Cmax, time-ordered positions; first reach on ties",
+              "targets": {
+                "expected.Cmin": 4.0,
+                "expected.Tmin": 2.0
+              }
+            },
+            "remediation": ""
+          },
+          {
+            "rule_id": "PK-02",
+            "title": "Cmin vs Ctrough — the minimum after Cmax is not the end-of-interval sample",
+            "status": "PASS",
+            "message": "Ctrough undefined as expected (no sample at TAD=3); Cmin=4 @ Tmin=2",
+            "evidence": {
+              "tau": 3.0,
+              "dose_time": 0.0,
+              "computed": {
+                "Cmin": 4.0,
+                "Tmin": 2.0,
+                "Ctrough": null,
+                "Ctrough_time": null
+              },
+              "samples_at_tau": [],
+              "distinct_fields": [
+                "Cmin/Tmin",
+                "Ctrough/Ttrough"
+              ],
+              "targets": {
+                "expected.Ctrough": null
+              },
+              "conflation_suspected": false
+            },
+            "remediation": ""
+          },
+          {
+            "rule_id": "PK-03",
+            "title": "Cmax / Tmax — maximum observed concentration and its first sampling time",
+            "status": "PASS",
+            "message": "independent Cmax=10 @ Tmax=1 matches expected.Cmax, expected.Tmax",
+            "evidence": {
+              "computed": {
+                "Cmax": 10.0,
+                "Tmax": 1.0
+              },
+              "observed_times": [
+                1.0,
+                2.0
+              ],
+              "ties": {
+                "times_at_cmax": [
+                  1.0
+                ],
+                "n_at_cmax": 1,
+                "times_at_cmin_after_cmax": [
+                  2.0
+                ],
+                "n_at_cmin_after_cmax": 1,
+                "tie_rule": "first occurrence"
+              },
+              "definition": "max observed concentration; Tmax = first observed sampling time reaching it",
+              "targets": {
+                "expected.Cmax": 10.0,
+                "expected.Tmax": 1.0
+              }
+            },
+            "remediation": ""
+          },
+          {
+            "rule_id": "PK-06",
+            "title": "tau boundaries and unit dimensions",
+            "status": "PASS",
+            "message": "units recognized (mg/L, h), tau=3.0 h, TAD within [0, tau]",
+            "evidence": {
+              "time_unit": "h",
+              "conc_unit": "mg/L",
+              "tau": 3.0,
+              "dose_time": 0.0,
+              "recognized_conc_units": [
+                "g/L",
+                "mg/L",
+                "mg/mL",
+                "ng/L",
+                "ng/mL",
+                "pg/mL",
+                "ug/L",
+                "ug/mL",
+                "µg/L",
+                "µg/mL"
+              ],
+              "recognized_time_units": [
+                "h",
+                "hour",
+                "hr",
+                "min",
+                "s"
+              ],
+              "tad_range": [
+                1.0,
+                2.0
+              ],
+              "beyond_tau": [],
+              "pre_dose": [],
+              "unit_conversion": {
+                "input": {
+                  "conc_unit": "mg/L",
+                  "time_unit": "h"
+                },
+                "reported_units": {
+                  "conc_unit": "mg/L",
+                  "time_unit": "h"
+                }
+              }
+            },
+            "remediation": ""
+          }
+        ],
+        "status": "PASS"
+      },
+      {
+        "case_id": "pharmpy-5122-03-10-6-4",
+        "sequence": "10 -> 6 -> 4",
+        "note": "The last observation is the minimum, so Pharmpy 2.4.0 agrees by coincidence (4.0 @ 3.0). Cmin is also the interval-end sample, so Cmin == Ctrough == 4.",
+        "time": [
+          1.0,
+          2.0,
+          3.0
+        ],
+        "conc": [
+          10.0,
+          6.0,
+          4.0
+        ],
+        "index_labels": [
+          2,
+          3,
+          4
+        ],
+        "tau": 3.0,
+        "expected": {
+          "Cmax": 10.0,
+          "Tmax": 1.0,
+          "Cmin": 4.0,
+          "Tmin": 3.0,
+          "Ctrough": 4.0
+        },
+        "computed": {
+          "Cmax": 10.0,
+          "Tmax": 1.0,
+          "Cmin": 4.0,
+          "Tmin": 3.0,
+          "Ctrough": 4.0
+        },
+        "label_invariance": {
+          "schemes": {
+            "as_given": {
+              "labels": [
+                2,
+                3,
+                4
+              ],
+              "Cmin": 4.0,
+              "Tmin": 3.0
+            },
+            "zero_based": {
+              "labels": [
+                0,
+                1,
+                2
+              ],
+              "Cmin": 4.0,
+              "Tmin": 3.0
+            },
+            "one_based": {
+              "labels": [
+                1,
+                2,
+                3
+              ],
+              "Cmin": 4.0,
+              "Tmin": 3.0
+            },
+            "ten_based": {
+              "labels": [
+                10,
+                11,
+                12
+              ],
+              "Cmin": 4.0,
+              "Tmin": 3.0
+            }
+          },
+          "invariant": true,
+          "value": {
+            "Cmin": 4.0,
+            "Tmin": 3.0
+          }
+        },
+        "results": [
+          {
+            "rule_id": "PK-01",
+            "title": "Cmin / Tmin — minimum observed concentration strictly after the first Cmax",
+            "status": "PASS",
+            "message": "independent Cmin=4 @ Tmin=3 matches expected.Cmin, expected.Tmin",
+            "evidence": {
+              "conc_by_time": [
+                10.0,
+                6.0,
+                4.0
+              ],
+              "time_sorted": [
+                1.0,
+                2.0,
+                3.0
+              ],
+              "index_labels_sorted": [
+                2,
+                3,
+                4
+              ],
+              "computed": {
+                "Cmin": 4.0,
+                "Tmin": 3.0,
+                "Cmax": 10.0,
+                "Tmax": 1.0
+              },
+              "ties": {
+                "times_at_cmax": [
+                  1.0
+                ],
+                "n_at_cmax": 1,
+                "times_at_cmin_after_cmax": [
+                  3.0
+                ],
+                "n_at_cmin_after_cmax": 1,
+                "tie_rule": "first occurrence"
+              },
+              "definition": "min over observations strictly after the first Cmax, time-ordered positions; first reach on ties",
+              "targets": {
+                "expected.Cmin": 4.0,
+                "expected.Tmin": 3.0
+              }
+            },
+            "remediation": ""
+          },
+          {
+            "rule_id": "PK-02",
+            "title": "Cmin vs Ctrough — the minimum after Cmax is not the end-of-interval sample",
+            "status": "PASS",
+            "message": "Cmin=4 @ Tmin=3 and Ctrough=4 @ TAD=3 are handled as distinct fields and match expected.Ctrough",
+            "evidence": {
+              "tau": 3.0,
+              "dose_time": 0.0,
+              "computed": {
+                "Cmin": 4.0,
+                "Tmin": 3.0,
+                "Ctrough": 4.0,
+                "Ctrough_time": 3.0
+              },
+              "samples_at_tau": [
+                3.0
+              ],
+              "distinct_fields": [
+                "Cmin/Tmin",
+                "Ctrough/Ttrough"
+              ],
+              "targets": {
+                "expected.Ctrough": 4.0
+              },
+              "conflation_suspected": false
+            },
+            "remediation": ""
+          },
+          {
+            "rule_id": "PK-03",
+            "title": "Cmax / Tmax — maximum observed concentration and its first sampling time",
+            "status": "PASS",
+            "message": "independent Cmax=10 @ Tmax=1 matches expected.Cmax, expected.Tmax",
+            "evidence": {
+              "computed": {
+                "Cmax": 10.0,
+                "Tmax": 1.0
+              },
+              "observed_times": [
+                1.0,
+                2.0,
+                3.0
+              ],
+              "ties": {
+                "times_at_cmax": [
+                  1.0
+                ],
+                "n_at_cmax": 1,
+                "times_at_cmin_after_cmax": [
+                  3.0
+                ],
+                "n_at_cmin_after_cmax": 1,
+                "tie_rule": "first occurrence"
+              },
+              "definition": "max observed concentration; Tmax = first observed sampling time reaching it",
+              "targets": {
+                "expected.Cmax": 10.0,
+                "expected.Tmax": 1.0
+              }
+            },
+            "remediation": ""
+          },
+          {
+            "rule_id": "PK-06",
+            "title": "tau boundaries and unit dimensions",
+            "status": "PASS",
+            "message": "units recognized (mg/L, h), tau=3.0 h, TAD within [0, tau]",
+            "evidence": {
+              "time_unit": "h",
+              "conc_unit": "mg/L",
+              "tau": 3.0,
+              "dose_time": 0.0,
+              "recognized_conc_units": [
+                "g/L",
+                "mg/L",
+                "mg/mL",
+                "ng/L",
+                "ng/mL",
+                "pg/mL",
+                "ug/L",
+                "ug/mL",
+                "µg/L",
+                "µg/mL"
+              ],
+              "recognized_time_units": [
+                "h",
+                "hour",
+                "hr",
+                "min",
+                "s"
+              ],
+              "tad_range": [
+                1.0,
+                3.0
+              ],
+              "beyond_tau": [],
+              "pre_dose": [],
+              "unit_conversion": {
+                "input": {
+                  "conc_unit": "mg/L",
+                  "time_unit": "h"
+                },
+                "reported_units": {
+                  "conc_unit": "mg/L",
+                  "time_unit": "h"
+                }
+              }
+            },
+            "remediation": ""
+          }
+        ],
+        "status": "PASS"
+      },
+      {
+        "case_id": "pharmpy-5122-04-3-6-10",
+        "sequence": "3 -> 6 -> 10",
+        "note": "Monotonically increasing: Cmax is the last observation, no observation follows it, so Cmin/Tmin are undefined (null). Ctrough = 10 at TAD 3 still exists and must not be written into Cmin.",
+        "time": [
+          1.0,
+          2.0,
+          3.0
+        ],
+        "conc": [
+          3.0,
+          6.0,
+          10.0
+        ],
+        "index_labels": [
+          2,
+          3,
+          4
+        ],
+        "tau": 3.0,
+        "expected": {
+          "Cmax": 10.0,
+          "Tmax": 3.0,
+          "Cmin": null,
+          "Tmin": null,
+          "Ctrough": 10.0
+        },
+        "computed": {
+          "Cmax": 10.0,
+          "Tmax": 3.0,
+          "Cmin": null,
+          "Tmin": null,
+          "Ctrough": 10.0
+        },
+        "label_invariance": {
+          "schemes": {
+            "as_given": {
+              "labels": [
+                2,
+                3,
+                4
+              ],
+              "Cmin": null,
+              "Tmin": null
+            },
+            "zero_based": {
+              "labels": [
+                0,
+                1,
+                2
+              ],
+              "Cmin": null,
+              "Tmin": null
+            },
+            "one_based": {
+              "labels": [
+                1,
+                2,
+                3
+              ],
+              "Cmin": null,
+              "Tmin": null
+            },
+            "ten_based": {
+              "labels": [
+                10,
+                11,
+                12
+              ],
+              "Cmin": null,
+              "Tmin": null
+            }
+          },
+          "invariant": true,
+          "value": {
+            "Cmin": null,
+            "Tmin": null
+          }
+        },
+        "results": [
+          {
+            "rule_id": "PK-01",
+            "title": "Cmin / Tmin — minimum observed concentration strictly after the first Cmax",
+            "status": "PASS",
+            "message": "independent Cmin=null @ Tmin=null matches expected.Cmin, expected.Tmin",
+            "evidence": {
+              "conc_by_time": [
+                3.0,
+                6.0,
+                10.0
+              ],
+              "time_sorted": [
+                1.0,
+                2.0,
+                3.0
+              ],
+              "index_labels_sorted": [
+                2,
+                3,
+                4
+              ],
+              "computed": {
+                "Cmin": null,
+                "Tmin": null,
+                "Cmax": 10.0,
+                "Tmax": 3.0
+              },
+              "ties": {
+                "times_at_cmax": [
+                  3.0
+                ],
+                "n_at_cmax": 1,
+                "times_at_cmin_after_cmax": [],
+                "n_at_cmin_after_cmax": 0,
+                "tie_rule": "first occurrence"
+              },
+              "definition": "min over observations strictly after the first Cmax, time-ordered positions; first reach on ties",
+              "targets": {
+                "expected.Cmin": null,
+                "expected.Tmin": null
+              }
+            },
+            "remediation": ""
+          },
+          {
+            "rule_id": "PK-02",
+            "title": "Cmin vs Ctrough — the minimum after Cmax is not the end-of-interval sample",
+            "status": "PASS",
+            "message": "Cmin=null @ Tmin=null and Ctrough=10 @ TAD=3 are handled as distinct fields and match expected.Ctrough",
+            "evidence": {
+              "tau": 3.0,
+              "dose_time": 0.0,
+              "computed": {
+                "Cmin": null,
+                "Tmin": null,
+                "Ctrough": 10.0,
+                "Ctrough_time": 3.0
+              },
+              "samples_at_tau": [
+                3.0
+              ],
+              "distinct_fields": [
+                "Cmin/Tmin",
+                "Ctrough/Ttrough"
+              ],
+              "targets": {
+                "expected.Ctrough": 10.0
+              },
+              "conflation_suspected": false
+            },
+            "remediation": ""
+          },
+          {
+            "rule_id": "PK-03",
+            "title": "Cmax / Tmax — maximum observed concentration and its first sampling time",
+            "status": "PASS",
+            "message": "independent Cmax=10 @ Tmax=3 matches expected.Cmax, expected.Tmax",
+            "evidence": {
+              "computed": {
+                "Cmax": 10.0,
+                "Tmax": 3.0
+              },
+              "observed_times": [
+                1.0,
+                2.0,
+                3.0
+              ],
+              "ties": {
+                "times_at_cmax": [
+                  3.0
+                ],
+                "n_at_cmax": 1,
+                "times_at_cmin_after_cmax": [],
+                "n_at_cmin_after_cmax": 0,
+                "tie_rule": "first occurrence"
+              },
+              "definition": "max observed concentration; Tmax = first observed sampling time reaching it",
+              "targets": {
+                "expected.Cmax": 10.0,
+                "expected.Tmax": 3.0
+              }
+            },
+            "remediation": ""
+          },
+          {
+            "rule_id": "PK-06",
+            "title": "tau boundaries and unit dimensions",
+            "status": "PASS",
+            "message": "units recognized (mg/L, h), tau=3.0 h, TAD within [0, tau]",
+            "evidence": {
+              "time_unit": "h",
+              "conc_unit": "mg/L",
+              "tau": 3.0,
+              "dose_time": 0.0,
+              "recognized_conc_units": [
+                "g/L",
+                "mg/L",
+                "mg/mL",
+                "ng/L",
+                "ng/mL",
+                "pg/mL",
+                "ug/L",
+                "ug/mL",
+                "µg/L",
+                "µg/mL"
+              ],
+              "recognized_time_units": [
+                "h",
+                "hour",
+                "hr",
+                "min",
+                "s"
+              ],
+              "tad_range": [
+                1.0,
+                3.0
+              ],
+              "beyond_tau": [],
+              "pre_dose": [],
+              "unit_conversion": {
+                "input": {
+                  "conc_unit": "mg/L",
+                  "time_unit": "h"
+                },
+                "reported_units": {
+                  "conc_unit": "mg/L",
+                  "time_unit": "h"
+                }
+              }
+            },
+            "remediation": ""
+          }
+        ],
+        "status": "PASS"
+      },
+      {
+        "case_id": "pharmpy-5122-05-10-4-4-tie",
+        "sequence": "10 -> 4 -> 4",
+        "note": "Tie at the minimum: the first reach (TAD 2) must be reported. A Cmin-only check passes either way (4 == 4); under the #5122 label/position mechanism (1-based labels) Pharmpy 2.4.0 returns Cmin 4.0 but Tmin 3.0 — the Tmin trap (mechanism-derived, not separately run in the #5122 audit).",
+        "time": [
+          1.0,
+          2.0,
+          3.0
+        ],
+        "conc": [
+          10.0,
+          4.0,
+          4.0
+        ],
+        "index_labels": [
+          2,
+          3,
+          4
+        ],
+        "tau": 3.0,
+        "expected": {
+          "Cmax": 10.0,
+          "Tmax": 1.0,
+          "Cmin": 4.0,
+          "Tmin": 2.0,
+          "Ctrough": 4.0
+        },
+        "computed": {
+          "Cmax": 10.0,
+          "Tmax": 1.0,
+          "Cmin": 4.0,
+          "Tmin": 2.0,
+          "Ctrough": 4.0
+        },
+        "label_invariance": {
+          "schemes": {
+            "as_given": {
+              "labels": [
+                2,
+                3,
+                4
+              ],
+              "Cmin": 4.0,
+              "Tmin": 2.0
+            },
+            "zero_based": {
+              "labels": [
+                0,
+                1,
+                2
+              ],
+              "Cmin": 4.0,
+              "Tmin": 2.0
+            },
+            "one_based": {
+              "labels": [
+                1,
+                2,
+                3
+              ],
+              "Cmin": 4.0,
+              "Tmin": 2.0
+            },
+            "ten_based": {
+              "labels": [
+                10,
+                11,
+                12
+              ],
+              "Cmin": 4.0,
+              "Tmin": 2.0
+            }
+          },
+          "invariant": true,
+          "value": {
+            "Cmin": 4.0,
+            "Tmin": 2.0
+          }
+        },
+        "results": [
+          {
+            "rule_id": "PK-01",
+            "title": "Cmin / Tmin — minimum observed concentration strictly after the first Cmax",
+            "status": "PASS",
+            "message": "independent Cmin=4 @ Tmin=2 matches expected.Cmin, expected.Tmin",
+            "evidence": {
+              "conc_by_time": [
+                10.0,
+                4.0,
+                4.0
+              ],
+              "time_sorted": [
+                1.0,
+                2.0,
+                3.0
+              ],
+              "index_labels_sorted": [
+                2,
+                3,
+                4
+              ],
+              "computed": {
+                "Cmin": 4.0,
+                "Tmin": 2.0,
+                "Cmax": 10.0,
+                "Tmax": 1.0
+              },
+              "ties": {
+                "times_at_cmax": [
+                  1.0
+                ],
+                "n_at_cmax": 1,
+                "times_at_cmin_after_cmax": [
+                  2.0,
+                  3.0
+                ],
+                "n_at_cmin_after_cmax": 2,
+                "tie_rule": "first occurrence"
+              },
+              "definition": "min over observations strictly after the first Cmax, time-ordered positions; first reach on ties",
+              "targets": {
+                "expected.Cmin": 4.0,
+                "expected.Tmin": 2.0
+              }
+            },
+            "remediation": ""
+          },
+          {
+            "rule_id": "PK-02",
+            "title": "Cmin vs Ctrough — the minimum after Cmax is not the end-of-interval sample",
+            "status": "PASS",
+            "message": "Cmin=4 @ Tmin=2 and Ctrough=4 @ TAD=3 are handled as distinct fields and match expected.Ctrough",
+            "evidence": {
+              "tau": 3.0,
+              "dose_time": 0.0,
+              "computed": {
+                "Cmin": 4.0,
+                "Tmin": 2.0,
+                "Ctrough": 4.0,
+                "Ctrough_time": 3.0
+              },
+              "samples_at_tau": [
+                3.0
+              ],
+              "distinct_fields": [
+                "Cmin/Tmin",
+                "Ctrough/Ttrough"
+              ],
+              "targets": {
+                "expected.Ctrough": 4.0
+              },
+              "conflation_suspected": false
+            },
+            "remediation": ""
+          },
+          {
+            "rule_id": "PK-03",
+            "title": "Cmax / Tmax — maximum observed concentration and its first sampling time",
+            "status": "PASS",
+            "message": "independent Cmax=10 @ Tmax=1 matches expected.Cmax, expected.Tmax",
+            "evidence": {
+              "computed": {
+                "Cmax": 10.0,
+                "Tmax": 1.0
+              },
+              "observed_times": [
+                1.0,
+                2.0,
+                3.0
+              ],
+              "ties": {
+                "times_at_cmax": [
+                  1.0
+                ],
+                "n_at_cmax": 1,
+                "times_at_cmin_after_cmax": [
+                  2.0,
+                  3.0
+                ],
+                "n_at_cmin_after_cmax": 2,
+                "tie_rule": "first occurrence"
+              },
+              "definition": "max observed concentration; Tmax = first observed sampling time reaching it",
+              "targets": {
+                "expected.Cmax": 10.0,
+                "expected.Tmax": 1.0
+              }
+            },
+            "remediation": ""
+          },
+          {
+            "rule_id": "PK-06",
+            "title": "tau boundaries and unit dimensions",
+            "status": "PASS",
+            "message": "units recognized (mg/L, h), tau=3.0 h, TAD within [0, tau]",
+            "evidence": {
+              "time_unit": "h",
+              "conc_unit": "mg/L",
+              "tau": 3.0,
+              "dose_time": 0.0,
+              "recognized_conc_units": [
+                "g/L",
+                "mg/L",
+                "mg/mL",
+                "ng/L",
+                "ng/mL",
+                "pg/mL",
+                "ug/L",
+                "ug/mL",
+                "µg/L",
+                "µg/mL"
+              ],
+              "recognized_time_units": [
+                "h",
+                "hour",
+                "hr",
+                "min",
+                "s"
+              ],
+              "tad_range": [
+                1.0,
+                3.0
+              ],
+              "beyond_tau": [],
+              "pre_dose": [],
+              "unit_conversion": {
+                "input": {
+                  "conc_unit": "mg/L",
+                  "time_unit": "h"
+                },
+                "reported_units": {
+                  "conc_unit": "mg/L",
+                  "time_unit": "h"
+                }
+              }
+            },
+            "remediation": ""
+          }
+        ],
+        "status": "PASS"
+      },
+      {
+        "case_id": "pharmpy-5122-06-2-10-6",
+        "sequence": "2 -> 10 -> 6",
+        "note": "Cmax is the middle point (TAD 2); the only post-Cmax observation is 6 at TAD 3, which is also the interval end (Cmin == Ctrough == 6). Under the #5122 mechanism (1-based labels) the single post-Cmax row is dropped and Cmin comes back NaN (mechanism-derived, not separately run in the #5122 audit).",
+        "time": [
+          1.0,
+          2.0,
+          3.0
+        ],
+        "conc": [
+          2.0,
+          10.0,
+          6.0
+        ],
+        "index_labels": [
+          2,
+          3,
+          4
+        ],
+        "tau": 3.0,
+        "expected": {
+          "Cmax": 10.0,
+          "Tmax": 2.0,
+          "Cmin": 6.0,
+          "Tmin": 3.0,
+          "Ctrough": 6.0
+        },
+        "computed": {
+          "Cmax": 10.0,
+          "Tmax": 2.0,
+          "Cmin": 6.0,
+          "Tmin": 3.0,
+          "Ctrough": 6.0
+        },
+        "label_invariance": {
+          "schemes": {
+            "as_given": {
+              "labels": [
+                2,
+                3,
+                4
+              ],
+              "Cmin": 6.0,
+              "Tmin": 3.0
+            },
+            "zero_based": {
+              "labels": [
+                0,
+                1,
+                2
+              ],
+              "Cmin": 6.0,
+              "Tmin": 3.0
+            },
+            "one_based": {
+              "labels": [
+                1,
+                2,
+                3
+              ],
+              "Cmin": 6.0,
+              "Tmin": 3.0
+            },
+            "ten_based": {
+              "labels": [
+                10,
+                11,
+                12
+              ],
+              "Cmin": 6.0,
+              "Tmin": 3.0
+            }
+          },
+          "invariant": true,
+          "value": {
+            "Cmin": 6.0,
+            "Tmin": 3.0
+          }
+        },
+        "results": [
+          {
+            "rule_id": "PK-01",
+            "title": "Cmin / Tmin — minimum observed concentration strictly after the first Cmax",
+            "status": "PASS",
+            "message": "independent Cmin=6 @ Tmin=3 matches expected.Cmin, expected.Tmin",
+            "evidence": {
+              "conc_by_time": [
+                2.0,
+                10.0,
+                6.0
+              ],
+              "time_sorted": [
+                1.0,
+                2.0,
+                3.0
+              ],
+              "index_labels_sorted": [
+                2,
+                3,
+                4
+              ],
+              "computed": {
+                "Cmin": 6.0,
+                "Tmin": 3.0,
+                "Cmax": 10.0,
+                "Tmax": 2.0
+              },
+              "ties": {
+                "times_at_cmax": [
+                  2.0
+                ],
+                "n_at_cmax": 1,
+                "times_at_cmin_after_cmax": [
+                  3.0
+                ],
+                "n_at_cmin_after_cmax": 1,
+                "tie_rule": "first occurrence"
+              },
+              "definition": "min over observations strictly after the first Cmax, time-ordered positions; first reach on ties",
+              "targets": {
+                "expected.Cmin": 6.0,
+                "expected.Tmin": 3.0
+              }
+            },
+            "remediation": ""
+          },
+          {
+            "rule_id": "PK-02",
+            "title": "Cmin vs Ctrough — the minimum after Cmax is not the end-of-interval sample",
+            "status": "PASS",
+            "message": "Cmin=6 @ Tmin=3 and Ctrough=6 @ TAD=3 are handled as distinct fields and match expected.Ctrough",
+            "evidence": {
+              "tau": 3.0,
+              "dose_time": 0.0,
+              "computed": {
+                "Cmin": 6.0,
+                "Tmin": 3.0,
+                "Ctrough": 6.0,
+                "Ctrough_time": 3.0
+              },
+              "samples_at_tau": [
+                3.0
+              ],
+              "distinct_fields": [
+                "Cmin/Tmin",
+                "Ctrough/Ttrough"
+              ],
+              "targets": {
+                "expected.Ctrough": 6.0
+              },
+              "conflation_suspected": false
+            },
+            "remediation": ""
+          },
+          {
+            "rule_id": "PK-03",
+            "title": "Cmax / Tmax — maximum observed concentration and its first sampling time",
+            "status": "PASS",
+            "message": "independent Cmax=10 @ Tmax=2 matches expected.Cmax, expected.Tmax",
+            "evidence": {
+              "computed": {
+                "Cmax": 10.0,
+                "Tmax": 2.0
+              },
+              "observed_times": [
+                1.0,
+                2.0,
+                3.0
+              ],
+              "ties": {
+                "times_at_cmax": [
+                  2.0
+                ],
+                "n_at_cmax": 1,
+                "times_at_cmin_after_cmax": [
+                  3.0
+                ],
+                "n_at_cmin_after_cmax": 1,
+                "tie_rule": "first occurrence"
+              },
+              "definition": "max observed concentration; Tmax = first observed sampling time reaching it",
+              "targets": {
+                "expected.Cmax": 10.0,
+                "expected.Tmax": 2.0
+              }
+            },
+            "remediation": ""
+          },
+          {
+            "rule_id": "PK-06",
+            "title": "tau boundaries and unit dimensions",
+            "status": "PASS",
+            "message": "units recognized (mg/L, h), tau=3.0 h, TAD within [0, tau]",
+            "evidence": {
+              "time_unit": "h",
+              "conc_unit": "mg/L",
+              "tau": 3.0,
+              "dose_time": 0.0,
+              "recognized_conc_units": [
+                "g/L",
+                "mg/L",
+                "mg/mL",
+                "ng/L",
+                "ng/mL",
+                "pg/mL",
+                "ug/L",
+                "ug/mL",
+                "µg/L",
+                "µg/mL"
+              ],
+              "recognized_time_units": [
+                "h",
+                "hour",
+                "hr",
+                "min",
+                "s"
+              ],
+              "tad_range": [
+                1.0,
+                3.0
+              ],
+              "beyond_tau": [],
+              "pre_dose": [],
+              "unit_conversion": {
+                "input": {
+                  "conc_unit": "mg/L",
+                  "time_unit": "h"
+                },
+                "reported_units": {
+                  "conc_unit": "mg/L",
+                  "time_unit": "h"
+                }
+              }
+            },
+            "remediation": ""
+          }
+        ],
+        "status": "PASS"
+      }
+    ],
+    "summary": {
+      "cases": 6,
+      "pass": 6,
+      "fail": 0,
+      "label_invariant": 6
+    }
+  },
+  "self_test": {
+    "controls": [
+      {
+        "rule_id": "PK-01",
+        "case_id": "pk01-control",
+        "title": "Cmin 4 @ Tmin 2 reported correctly",
+        "status": "PASS",
+        "expected_status": "PASS",
+        "message": "independent Cmin=4 @ Tmin=2 matches reported.Cmin, reported.Tmin"
+      },
+      {
+        "rule_id": "PK-02",
+        "case_id": "pk02-control",
+        "title": "Cmin 4 @ 2 and Ctrough 6 @ 3 kept as separate fields",
+        "status": "PASS",
+        "expected_status": "PASS",
+        "message": "Cmin=4 @ Tmin=2 and Ctrough=6 @ TAD=3 are handled as distinct fields and match reported.Ctrough"
+      },
+      {
+        "rule_id": "PK-03",
+        "case_id": "pk03-control",
+        "title": "Cmax 10 tie → Tmax 2 (first occurrence)",
+        "status": "PASS",
+        "expected_status": "PASS",
+        "message": "independent Cmax=10 @ Tmax=2 matches reported.Cmax, reported.Tmax"
+      },
+      {
+        "rule_id": "PK-04",
+        "case_id": "pk04-control",
+        "title": "AUC_linear and AUC_loglinear both reported correctly (10→5→2.5)",
+        "status": "PASS",
+        "expected_status": "PASS",
+        "message": "independent AUC_linear=11.25, AUC_loglinear=10.82021281 match reported.AUC_linear, reported.AUC_loglinear"
+      },
+      {
+        "rule_id": "PK-05",
+        "case_id": "pk05-control",
+        "title": "BLQ → LLOQ/2 = 0.25 declared and reproduced",
+        "status": "PASS",
+        "expected_status": "PASS",
+        "message": "BLQ policy 'lloq_half' (1 value(s)) reproduces reported.AUC_linear, reported.Cmin, reported.Tmin"
+      },
+      {
+        "rule_id": "PK-06",
+        "case_id": "pk06-control",
+        "title": "ng/mL reported values convert to the mg/L input units (×1000)",
+        "status": "PASS",
+        "expected_status": "PASS",
+        "message": "units recognized (mg/L, h), tau=3.0 h, TAD within [0, tau]; reported values in ng/mL/h convert consistently"
+      }
+    ],
+    "counterexamples": [
+      {
+        "rule_id": "PK-01",
+        "case_id": "pk01-ce-pharmpy",
+        "title": "pharmpy-core 2.4.0 output for 10→4→6 (Cmin 6.0, Tmin 3.0)",
+        "injected": "Cmin read from the row after the dropped post-Cmax observation (pharmpy #5122: index label vs row position)",
+        "status": "FAIL",
+        "expected_status": "FAIL",
+        "message": "Cmin/Tmin mismatch — reported.Cmin=6 vs independent 4; reported.Tmin=3 vs independent 2"
+      },
+      {
+        "rule_id": "PK-01",
+        "case_id": "pk01-ce-tie",
+        "title": "minimum tie broken to the last occurrence (10→4→4 → Tmin 3)",
+        "injected": "first Tmin tie choose last occurrence — Cmin value matches, only Tmin betrays it",
+        "status": "FAIL",
+        "expected_status": "FAIL",
+        "message": "Cmin/Tmin mismatch — reported.Tmin=3 vs independent 2"
+      },
+      {
+        "rule_id": "PK-02",
+        "case_id": "pk02-ce-conflated",
+        "title": "Cmin reported as the interval-end value (6.0 @ 3) while Ctrough = 6",
+        "injected": "Cmin and Ctrough conflated — Cmin filled with the last sample",
+        "status": "FAIL",
+        "expected_status": "FAIL",
+        "message": "Cmin and Ctrough conflated — reported Cmin == reported Ctrough == 6 while independent Cmin=4 @ 2 and Ctrough=6 @ TAD 3 differ"
+      },
+      {
+        "rule_id": "PK-02",
+        "case_id": "pk02-ce-no-sample-at-tau",
+        "title": "Ctrough reported as 4 although tau = 4 h was never sampled",
+        "injected": "Ctrough filled with the last observation when no sample lies at TAD == tau",
+        "status": "FAIL",
+        "expected_status": "FAIL",
+        "message": "Ctrough mismatch — reported.Ctrough=4 vs independent Ctrough=null — no observation lies at TAD == tau, so Ctrough is undefined"
+      },
+      {
+        "rule_id": "PK-03",
+        "case_id": "pk03-ce-tie-last",
+        "title": "Cmax 10 tie → Tmax 3 (last occurrence)",
+        "injected": "tie broken to the last occurrence instead of the first",
+        "status": "FAIL",
+        "expected_status": "FAIL",
+        "message": "Cmax/Tmax mismatch — reported.Tmax=3 vs independent 2"
+      },
+      {
+        "rule_id": "PK-03",
+        "case_id": "pk03-ce-interpolated",
+        "title": "Tmax 2.5 not an observed sampling time",
+        "injected": "Tmax taken from an interpolated curve instead of an observation",
+        "status": "FAIL",
+        "expected_status": "FAIL",
+        "message": "Cmax/Tmax mismatch — reported.Tmax=2.5 vs independent 2 — Tmax 2.5 is not an observed sampling time ([1.0, 2.0, 3.0, 4.0])"
+      },
+      {
+        "rule_id": "PK-04",
+        "case_id": "pk04-ce-method-swap",
+        "title": "log-linear value reported under the AUC_linear label",
+        "injected": "AUC method mislabelled — the log-linear number is reported as linear",
+        "status": "FAIL",
+        "expected_status": "FAIL",
+        "message": "AUC mismatch — reported.AUC_linear=10.82021281 vs independent 11.25 — target equals the log-linear value (10.82021281), not the declared method (11.25)"
+      },
+      {
+        "rule_id": "PK-04",
+        "case_id": "pk04-ce-duplicate-time",
+        "title": "duplicate sampling time (1, 1, 2) — trapezoid undefined",
+        "injected": "duplicate observation time breaks the trapezoidal segment definition",
+        "status": "FAIL",
+        "expected_status": "FAIL",
+        "message": "invalid AUC input: duplicate observation times"
+      },
+      {
+        "rule_id": "PK-05",
+        "case_id": "pk05-ce-wrong-policy",
+        "title": "lloq_half declared but numbers computed with zero substitution",
+        "injected": "BLQ substituted with 0 although the policy says LLOQ/2",
+        "status": "FAIL",
+        "expected_status": "FAIL",
+        "message": "BLQ recomputation mismatch — reported.AUC_linear=7 vs independent 7.25; reported.Cmin=0 vs independent 0.25 — target matches policy 'zero' (7), not the declared 'lloq_half' (7.25)"
+      },
+      {
+        "rule_id": "PK-05",
+        "case_id": "pk05-ce-no-policy",
+        "title": "BLQ present with no blq_policy declared",
+        "injected": "BLQ handling rule not stated",
+        "status": "FAIL",
+        "expected_status": "FAIL",
+        "message": "BLQ values present (1 of 3) but blq_policy is None — declare one of zero / lloq_half / drop"
+      },
+      {
+        "rule_id": "PK-06",
+        "case_id": "pk06-ce-unit-label",
+        "title": "mg/L numbers labelled ng/mL (Cmax 10 ng/mL = 0.01 mg/L vs 10 mg/L)",
+        "injected": "unit label off by 1000× (mg/L numbers reported as ng/mL)",
+        "status": "FAIL",
+        "expected_status": "FAIL",
+        "message": "unit label mismatch — reported Cmax=10 ng/mL converts to 0.01 mg/L but the independent value is 10 mg/L (the printed number equals the input-unit value — unit label off by a factor of 1000)"
+      },
+      {
+        "rule_id": "PK-06",
+        "case_id": "pk06-ce-beyond-tau",
+        "title": "observation at TAD 4 h reported inside a tau = 3 h interval",
+        "injected": "sample time beyond the dosing interval (TAD 4 > tau 3)",
+        "status": "FAIL",
+        "expected_status": "FAIL",
+        "message": "observation(s) at TAD [4.0] exceed tau=3.0 h — outside the dosing interval"
+      }
+    ]
+  },
+  "warn_example": {
+    "rule_id": "PK-04",
+    "case_id": "pk04-warn-zero-endpoint",
+    "title": "log-linear AUC with a zero endpoint (linear fallback on the last segment)",
+    "expected_status": "WARN",
+    "status": "WARN",
+    "message": "AUC matches, but reported.AUC_loglinear matches the convention with a linear fallback on 1 zero-endpoint segment(s) (state the fallback convention explicitly)",
+    "note": "AUC_loglinear = 9.713475204 uses a linear fallback on 1 zero-endpoint segment(s); matches the convention → WARN"
+  },
+  "summary": {
+    "golden_cases": 6,
+    "golden_pass": 6,
+    "label_invariant": 6,
+    "controls": 6,
+    "controls_pass": 6,
+    "counterexamples": 12,
+    "counterexamples_detected": 12,
+    "warn_example_ok": true,
+    "all_ok": true
+  }
+}

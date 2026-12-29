@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pk-audit"
+version = "0.1.0"
+description = "Independent numerical verification of pharmacokinetic summary metrics: reusable golden boundary cases + explicit pharmacometric definitions (6 rules, PK-01 … PK-06)."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Gilboda", email = "gilboda1@users.noreply.github.com" }]
+keywords = ["pharmacometrics", "pharmacokinetics", "Cmin", "Tmin", "Ctrough", "AUC", "BLQ", "golden-cases", "verification"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Healthcare Industry",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7.0"]
+
+[project.scripts]
+pk-audit = "pk_audit.cli:main"
+
+[tool.setuptools]
+packages = ["pk_audit"]
+
+[tool.setuptools.package-data]
+pk_audit = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
