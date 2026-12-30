@@ -59,11 +59,20 @@ def bateman_stable(ka: object, ke: object, t: object) -> float:
     m = min(fka, fke)
     d = abs(fka - fke)
     z = d * ft
+    prod = m * ft
+    # Avoid premature underflow of exp(-m*t) when m*t > 700 (e.g., 8, 8, 93.25 -> 746*e^-746)
     if z == 0.0:
-        return fka * ft * math.exp(-m * ft)
+        pref = fka * ft
+        if prod > 700.0 and pref > 0.0:
+            return math.exp(math.log(pref) - prod)
+        return pref * math.exp(-prod)
     if z <= 1.0:
-        return fka * ft * math.exp(-m * ft) * (-math.expm1(-z) / z)
-    return (fka / d) * math.exp(-m * ft) * (-math.expm1(-z))
+        pref = fka * ft * (-math.expm1(-z) / z)
+    else:
+        pref = (fka / d) * (-math.expm1(-z))
+    if prod > 700.0 and pref > 0.0:
+        return math.exp(math.log(pref) - prod)
+    return pref * math.exp(-prod)
 
 
 def bateman_ref_mp(ka: object, ke: object, t: object, dps: int = 80):
@@ -96,7 +105,13 @@ def bateman_ref_quad(ka: object, ke: object, t: object, dps: int = 80):
         if ft == 0.0 or fka == 0.0:
             return mp.mpf(0)
         mka, mke, mt = mp.mpf(fka), mp.mpf(fke), mp.mpf(ft)
-        return mp.quad(lambda s: mka * mp.exp(-mka * s) * mp.exp(-mke * (mt - s)), [0, mt])
+        # Factor out slow exponential to preserve relative accuracy at large t
+        m = min(mka, mke)
+        d = abs(mka - mke)
+        if d == 0:
+            return mka * mt * mp.exp(-m * mt)
+        # Integral_0^t exp(-d * u) du = (1 - exp(-d*t)) / d, factored outside exp(-m*t)
+        return mka * mp.exp(-m * mt) * mp.quad(lambda u: mp.exp(-d * u), [0, mt])
 
 
 def check_value_against_ref(
@@ -155,9 +170,11 @@ def run_verifier_mutation_suite(
         "negated": -ref_value,
         "near_miss_plus": ref_value * (1.0 + 1e-9),
         "near_miss_minus": ref_value * (1.0 - 1e-9),
+        "outside_rel_tol": ref_value * (1.0 + 2e-12),
     }
     results: Dict[str, bool] = {
         "positive_ref": (checker(ref_value, ref_value) is True),
+        "inside_rel_tol": (checker(ref_value * (1.0 + 5e-13), ref_value) is True),
     }
     for name, bad_val in mutants.items():
         results[name] = (checker(bad_val, ref_value) is False)

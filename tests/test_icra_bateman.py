@@ -34,7 +34,7 @@ def _bateman_naive(ka: float, ke: float, t: float) -> float:
 def test_r14_verifier_mutation_suite():
     results = run_verifier_mutation_suite(check_value_against_ref)
     assert all(results.values()), f"Verifier failed R14 checks: {results}"
-    assert len(results) == 8
+    assert len(results) == 10
 
 
 def test_claude_audit_counterexamples_fixed():
@@ -66,6 +66,26 @@ def test_claude_audit_counterexamples_fixed():
         bateman_stable(-0.5, 1.0, 1.0)
     with pytest.raises(TypeError):
         bateman_stable(True, 1.0, 1.0)
+
+
+def test_chatgpt_audit_counterexamples_fixed():
+    # 1) bateman_ref_quad relative accuracy at large t (previously 1.188% error at ka=10, ke=5, t=100)
+    r_closed = bateman_ref_mp(10.0, 5.0, 100.0, dps=120)
+    r_quad = bateman_ref_quad(10.0, 5.0, 100.0, dps=120)
+    with mp.workdps(120):
+        rel_err = abs(r_closed - r_quad) / r_closed
+        assert rel_err < mp.mpf("1e-60")
+
+    # 2) Premature underflow: ka=ke=8, t=93.25 -> 746 * exp(-746) ~= 7.7456e-322 (not 0.0!)
+    r_u = bateman_ref_mp(8.0, 8.0, 93.25, dps=120)
+    val_u = bateman_stable(8.0, 8.0, 93.25)
+    assert val_u > 0.0
+    with mp.workdps(120):
+        assert abs(mp.mpf(val_u) - r_u) / r_u < mp.mpf("1e-2")
+
+    # 3) Physical non-negativity + exact 0 at t=0
+    assert bateman_stable(1.0, 1.0, 0.0) == 0.0
+    assert bateman_stable(1.0, 1.0, 42.0) > 0.0
 
 
 def test_sympy_two_sided_limit():
@@ -112,11 +132,11 @@ def test_subnormal_underflow_note():
     t=st.floats(min_value=0.0, max_value=100.0, allow_nan=False, allow_infinity=False),
 )
 def test_hypothesis_near_equal_bateman_stable(ka: float, delta_ulps: int, t: float):
-    ke = ka + delta_ulps * math.ulp(ka)
-    if not (0.01 <= ke <= 10.0):
-        return
+    ke = min(10.0, max(0.01, ka + delta_ulps * math.ulp(ka)))
     r = bateman_ref_mp(ka, ke, t)
-    assert check_value_against_ref(bateman_stable(ka, ke, t), r)
+    val = bateman_stable(ka, ke, t)
+    assert val >= 0.0
+    assert check_value_against_ref(val, r)
 
 
 @settings(max_examples=300, deadline=None, derandomize=True)
