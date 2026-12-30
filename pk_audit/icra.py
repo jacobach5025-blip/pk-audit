@@ -1,35 +1,26 @@
 """ICRA (Independent Computational Reproducibility Audit) numeric verifier for pk-audit.
 
 Provides:
-- Cancellation-safe Bateman 1-compartment oral model (`bateman_stable`)
+- Domain-validated, overflow/cancellation-safe Bateman 1-compartment oral model (`bateman_stable`)
 - Exact binary-input high-precision `mpmath` closed-form reference (`bateman_ref_mp`)
 - Independent convolution-integral reference (`bateman_ref_quad`)
-- Finite-guarded value checker (`check_value_against_ref`) that rejects NaN, Inf, and constant errors
-- R14 verifier mutation self-test (`run_verifier_mutation_suite`)
+- Finite-guarded value checker (`check_value_against_ref`) rejecting NaN, Inf, bool,
+  non-finite references, huge ints, and constant errors
+- R14 verifier mutation + positive-control self-test (`run_verifier_mutation_suite`)
 
-Updated: 2026-12-30 18:22 KST
+Updated: 2026-12-30 18:30 KST
 """
 
 from __future__ import annotations
 
 import math
+import numbers
 from typing import Callable, Dict
 
 try:
     import mpmath as mp
 except ImportError:  # pragma: no cover - optional extra `pk-audit[icra]`
     mp = None  # type: ignore[assignment]
-
-
-def bateman_stable(ka: float, ke: float, t: float) -> float:
-    """Cancellation-safe Bateman 1-compartment concentration (dose=1, V=1, F=1).
-
-    Uses ``-expm1(-z) / z`` with ``z = abs(ka - ke) * t`` to avoid catastrophic
-    cancellation when ``ka`` is close to ``ke``.
-    """
-    z = abs(ka - ke) * t
-    factor = -math.expm1(-z) / z if z else 1.0
-    return ka * t * math.exp(-min(ka, ke) * t) * factor
 
 
 def _require_mpmath() -> None:
@@ -40,58 +31,121 @@ def _require_mpmath() -> None:
         )
 
 
-def bateman_ref_mp(ka: float, ke: float, t: float, dps: int = 80):
-    """High-precision closed-form Bateman reference using exact IEEE-754 float values."""
+def _to_nonneg_real_float(x: object, name: str) -> float:
+    """Convert a real scalar (excluding bool) to a finite non-negative Python float."""
+    if isinstance(x, bool) or not isinstance(x, numbers.Real):
+        raise TypeError(f"{name} must be a real scalar (not bool), got {type(x).__name__}")
+    try:
+        val = float(x)
+    except OverflowError as exc:
+        raise ValueError(f"{name} overflows IEEE-754 float64") from exc
+    if not math.isfinite(val) or val < 0.0:
+        raise ValueError(f"{name} must be finite and >= 0, got {val!r}")
+    return val
+
+
+def bateman_stable(ka: object, ke: object, t: object) -> float:
+    """Cancellation- and overflow-safe Bateman 1-compartment concentration (dose=1, V=1, F=1).
+
+    Rejects bool, complex, negative, and non-finite inputs.
+    Uses ``min(ka, ke)`` factoring and splits at ``z = abs(ka - ke) * t <= 1`` vs ``> 1``
+    to prevent both catastrophic cancellation and intermediate ``ka * t`` overflow.
+    """
+    fka = _to_nonneg_real_float(ka, "ka")
+    fke = _to_nonneg_real_float(ke, "ke")
+    ft = _to_nonneg_real_float(t, "t")
+    if ft == 0.0 or fka == 0.0:
+        return 0.0
+    m = min(fka, fke)
+    d = abs(fka - fke)
+    z = d * ft
+    if z == 0.0:
+        return fka * ft * math.exp(-m * ft)
+    if z <= 1.0:
+        return fka * ft * math.exp(-m * ft) * (-math.expm1(-z) / z)
+    return (fka / d) * math.exp(-m * ft) * (-math.expm1(-z))
+
+
+def bateman_ref_mp(ka: object, ke: object, t: object, dps: int = 80):
+    """High-precision closed-form Bateman reference using exact IEEE-754 float inputs."""
     _require_mpmath()
+    fka = _to_nonneg_real_float(ka, "ka")
+    fke = _to_nonneg_real_float(ke, "ke")
+    ft = _to_nonneg_real_float(t, "t")
     with mp.workdps(dps):
-        mka, mke, mt = mp.mpf(ka), mp.mpf(ke), mp.mpf(t)
-        if mt == 0:
+        if ft == 0.0 or fka == 0.0:
             return mp.mpf(0)
-        if mka == mke:
-            return mka * mt * mp.exp(-mka * mt)
-        z = (mka - mke) * mt
-        return mka * mt * mp.exp(-mke * mt) * (-mp.expm1(-z) / z)
+        mka, mke, mt = mp.mpf(fka), mp.mpf(fke), mp.mpf(ft)
+        m = min(mka, mke)
+        d = abs(mka - mke)
+        if d == 0:
+            return mka * mt * mp.exp(-m * mt)
+        z = d * mt
+        if z <= 1:
+            return mka * mt * mp.exp(-m * mt) * (-mp.expm1(-z) / z)
+        return (mka / d) * mp.exp(-m * mt) * (-mp.expm1(-z))
 
 
-def bateman_ref_quad(ka: float, ke: float, t: float, dps: int = 80):
+def bateman_ref_quad(ka: object, ke: object, t: object, dps: int = 80):
     """Independent convolution integral: ``integral_0^t ka*exp(-ka*s)*exp(-ke*(t-s)) ds``."""
     _require_mpmath()
+    fka = _to_nonneg_real_float(ka, "ka")
+    fke = _to_nonneg_real_float(ke, "ke")
+    ft = _to_nonneg_real_float(t, "t")
     with mp.workdps(dps):
-        if t == 0.0:
+        if ft == 0.0 or fka == 0.0:
             return mp.mpf(0)
-        mka, mke, mt = mp.mpf(ka), mp.mpf(ke), mp.mpf(t)
+        mka, mke, mt = mp.mpf(fka), mp.mpf(fke), mp.mpf(ft)
         return mp.quad(lambda s: mka * mp.exp(-mka * s) * mp.exp(-mke * (mt - s)), [0, mt])
 
 
 def check_value_against_ref(
-    val: float,
-    ref,
+    val: object,
+    ref: object,
     abs_tol: str = "1e-15",
     rel_tol: str = "1e-12",
     dps: int = 80,
 ) -> bool:
-    """Return True iff ``val`` is finite and within ``abs_tol + rel_tol * abs(ref)``.
+    """Return True iff ``val`` and ``ref`` are finite reals within ``abs_tol + rel_tol * abs(ref)``.
 
-    Explicitly guards against IEEE-754 ``NaN`` comparisons returning ``False``
-    on ``error > tol`` checks (ICRA R14).
+    Explicitly rejects bool, complex, None, NaN, Inf, non-finite references, and
+    overflowing integers (ICRA R14).
     """
     _require_mpmath()
-    if not isinstance(val, (int, float)) or not math.isfinite(val):
+    if isinstance(val, bool) or not isinstance(val, numbers.Real):
+        return False
+    try:
+        fval = float(val)
+    except OverflowError:
+        return False
+    if not math.isfinite(fval):
+        return False
+
+    if isinstance(ref, bool):
         return False
     with mp.workdps(dps):
-        mval = mp.mpf(val)
-        mref = mp.mpf(ref)
-        tol = mp.mpf(abs_tol) + mp.mpf(rel_tol) * abs(mref)
+        try:
+            mref = ref if isinstance(ref, mp.mpf) else mp.mpf(ref)
+            matol = mp.mpf(abs_tol)
+            mrtol = mp.mpf(rel_tol)
+        except (TypeError, ValueError, OverflowError):
+            return False
+        if not (mp.isfinite(mref) and mp.isfinite(matol) and mp.isfinite(mrtol)):
+            return False
+        if matol < 0 or mrtol < 0:
+            return False
+        mval = mp.mpf(fval)
+        tol = matol + mrtol * abs(mref)
         return bool(abs(mval - mref) <= tol)
 
 
 def run_verifier_mutation_suite(
-    checker: Callable[[float, object], bool],
+    checker: Callable[[object, object], bool],
     ref_value: float = 0.36787944117144233,
 ) -> Dict[str, bool]:
-    """ICRA R14: verify a checker rejects all 5 sabotage mutants.
+    """ICRA R14: verify a checker accepts ``ref_value`` and rejects all 7 sabotage mutants.
 
-    Returns a mapping ``mutant_name -> rejected (True means checker passed the test)``.
+    Returns a mapping ``case_name -> passed (True means checker behaved as required)``.
     """
     mutants = {
         "nan": float("nan"),
@@ -99,5 +153,12 @@ def run_verifier_mutation_suite(
         "neg_inf": float("-inf"),
         "constant_zero": 0.0,
         "negated": -ref_value,
+        "near_miss_plus": ref_value * (1.0 + 1e-9),
+        "near_miss_minus": ref_value * (1.0 - 1e-9),
     }
-    return {name: (not bool(checker(bad_val, ref_value))) for name, bad_val in mutants.items()}
+    results: Dict[str, bool] = {
+        "positive_ref": (checker(ref_value, ref_value) is True),
+    }
+    for name, bad_val in mutants.items():
+        results[name] = (checker(bad_val, ref_value) is False)
+    return results

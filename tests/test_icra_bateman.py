@@ -1,12 +1,13 @@
 """ICRA 4-pillar test suite for pk-audit (Hypothesis + mpmath + SymPy + pytest + R14 mutations).
 
-Updated: 2026-12-30 18:22 KST
+Updated: 2026-12-30 18:30 KST
 """
 
 from __future__ import annotations
 
 import math
 
+import numpy as np
 import pytest
 
 mp = pytest.importorskip("mpmath")
@@ -32,8 +33,39 @@ def _bateman_naive(ka: float, ke: float, t: float) -> float:
 
 def test_r14_verifier_mutation_suite():
     results = run_verifier_mutation_suite(check_value_against_ref)
-    assert all(results.values()), f"Verifier failed to reject mutants: {results}"
-    assert len(results) == 5
+    assert all(results.values()), f"Verifier failed R14 checks: {results}"
+    assert len(results) == 8
+
+
+def test_claude_audit_counterexamples_fixed():
+    # 1) ref_mp extreme stiffness (previously 1.0e-90 instead of ~1.38e-177)
+    r_extreme = bateman_ref_mp(1.0, 1e90, 200.0, dps=120)
+    with mp.workdps(120):
+        expected = mp.mpf(1.0) / (mp.mpf(1e90) - mp.mpf(1.0)) * mp.exp(mp.mpf(-200.0))
+        assert abs(r_extreme - expected) / expected < mp.mpf("1e-80")
+
+    # 2) bateman_stable extreme ka*t overflow (previously nan instead of 1.0)
+    assert bateman_stable(1e308, 1e-308, 10.0) == pytest.approx(1.0, rel=1e-12)
+
+    # 3) numpy uint8 wraparound (previously -3.74e108 instead of ~0.2325)
+    val_u8 = bateman_stable(np.uint8(1), np.uint8(2), np.uint8(1))
+    assert check_value_against_ref(val_u8, bateman_ref_mp(1.0, 2.0, 1.0))
+
+    # 4) non-finite ref, bool, numpy scalar, huge int
+    assert check_value_against_ref(1.0, float("inf")) is False
+    assert check_value_against_ref(1.0, float("nan")) is False
+    assert check_value_against_ref(True, 1.0) is False
+    assert check_value_against_ref(np.float32(1.0), 1.0) is True
+    assert check_value_against_ref(np.int64(1), 1.0) is True
+    assert check_value_against_ref(10**400, 1.0) is False
+
+    # 5) domain validation rejects negative & bool
+    with pytest.raises(ValueError):
+        bateman_stable(1.0, 1.0, -1.0)
+    with pytest.raises(ValueError):
+        bateman_stable(-0.5, 1.0, 1.0)
+    with pytest.raises(TypeError):
+        bateman_stable(True, 1.0, 1.0)
 
 
 def test_sympy_two_sided_limit():
