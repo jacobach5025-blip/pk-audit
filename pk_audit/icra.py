@@ -142,7 +142,7 @@ def check_value_against_ref(
     if not math.isfinite(fval):
         return False
 
-    if isinstance(ref, bool):
+    if isinstance(ref, bool) or isinstance(abs_tol, bool) or isinstance(rel_tol, bool):
         return False
     with mp.workdps(dps):
         try:

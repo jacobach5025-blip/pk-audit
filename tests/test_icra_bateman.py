@@ -87,6 +87,9 @@ def test_chatgpt_audit_counterexamples_fixed():
     assert bateman_stable(1.0, 1.0, 0.0) == 0.0
     assert bateman_stable(1.0, 1.0, 42.0) > 0.0
     assert bateman_stable(1e308, 1e308, 2.0) == 0.0
+    assert bateman_stable(2.0, 2.0, 1e308) == 0.0
+    assert check_value_against_ref(0.5, 1.0, abs_tol=True) is False
+    assert check_value_against_ref(0.5, 1.0, rel_tol=True) is False
 
 
 def test_sympy_two_sided_limit():
