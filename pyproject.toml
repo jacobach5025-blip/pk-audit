@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pk-audit"
-version = "0.1.0"
-description = "Independent numerical verification of pharmacokinetic summary metrics: reusable golden boundary cases + explicit pharmacometric definitions (6 rules, PK-01 … PK-06)."
+version = "0.2.0"
+description = "Independent numerical verification of pharmacokinetic summary metrics: reusable golden boundary cases, explicit pharmacometric definitions (PK-01 … PK-06), and ICRA 4-pillar numeric verifier (Hypothesis, mpmath, SymPy, pytest + R14 mutation self-test)."
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
@@ -32,6 +32,12 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest>=7.0"]
+icra = [
+    "pytest>=7.0",
+    "hypothesis>=6.0",
+    "mpmath>=1.3",
+    "sympy>=1.12",
+]
 
 [project.scripts]
 pk-audit = "pk_audit.cli:main"

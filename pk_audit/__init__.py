@@ -10,7 +10,7 @@ Public API::
 
 from __future__ import annotations
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 from .rules import (  # noqa: E402
     RULE_CATALOG,
@@ -48,6 +48,13 @@ from .report import (  # noqa: E402
     render_rules_markdown,
 )
 from .synth import build_rule_self_test, build_warn_example  # noqa: E402
+from .icra import (  # noqa: E402
+    bateman_ref_mp,
+    bateman_ref_quad,
+    bateman_stable,
+    check_value_against_ref,
+    run_verifier_mutation_suite,
+)
 
 __all__ = [
     "__version__",
@@ -82,4 +89,9 @@ __all__ = [
     "render_rules_markdown",
     "build_rule_self_test",
     "build_warn_example",
+    "bateman_ref_mp",
+    "bateman_ref_quad",
+    "bateman_stable",
+    "check_value_against_ref",
+    "run_verifier_mutation_suite",
 ]

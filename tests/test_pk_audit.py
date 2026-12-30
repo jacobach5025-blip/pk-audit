@@ -642,6 +642,6 @@ def test_examples_demo_output_matches_current_run():
 
 
 def test_package_version_and_exports():
-    assert pk_audit.__version__ == "0.1.0"
+    assert pk_audit.__version__ == "0.2.0"
     for name in ("run_case", "RULE_CATALOG", "run_golden_suite", "cmin_tmin", "ctrough", "auc_loglinear"):
         assert hasattr(pk_audit, name)
