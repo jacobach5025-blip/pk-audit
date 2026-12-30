@@ -60,10 +60,14 @@ def bateman_stable(ka: object, ke: object, t: object) -> float:
     d = abs(fka - fke)
     z = d * ft
     prod = m * ft
+    if math.isinf(prod):
+        return 0.0
     # Avoid premature underflow of exp(-m*t) when m*t > 700 (e.g., 8, 8, 93.25 -> 746*e^-746)
     if z == 0.0:
         pref = fka * ft
         if prod > 700.0 and pref > 0.0:
+            if math.isinf(pref):
+                return math.exp(math.log(fka) + math.log(ft) - prod)
             return math.exp(math.log(pref) - prod)
         return pref * math.exp(-prod)
     if z <= 1.0:
@@ -71,6 +75,8 @@ def bateman_stable(ka: object, ke: object, t: object) -> float:
     else:
         pref = (fka / d) * (-math.expm1(-z))
     if prod > 700.0 and pref > 0.0:
+        if math.isinf(pref):
+            return math.exp(math.log(fka) + math.log(ft) - prod)
         return math.exp(math.log(pref) - prod)
     return pref * math.exp(-prod)
 

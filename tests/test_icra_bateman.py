@@ -83,9 +83,10 @@ def test_chatgpt_audit_counterexamples_fixed():
     with mp.workdps(120):
         assert abs(mp.mpf(val_u) - r_u) / r_u < mp.mpf("1e-2")
 
-    # 3) Physical non-negativity + exact 0 at t=0
+    # 3) Physical non-negativity + exact 0 at t=0 + inf prod guard (log(inf)-inf -> nan)
     assert bateman_stable(1.0, 1.0, 0.0) == 0.0
     assert bateman_stable(1.0, 1.0, 42.0) > 0.0
+    assert bateman_stable(1e308, 1e308, 2.0) == 0.0
 
 
 def test_sympy_two_sided_limit():
