@@ -1,4 +1,4 @@
-"""Golden boundary-case loader and label-invariance runner for pk-audit v0.1.0.
+"""Golden boundary-case loader and label-invariance runner for pk-audit v0.2.1.
 
 The initial suite is ``golden_cases/cmin_tmin.json`` — six boundary
 cases from pharmpy/pharmpy#5122 plus the Cmin vs Ctrough distinction.  Each

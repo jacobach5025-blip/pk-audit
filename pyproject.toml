@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pk-audit"
-version = "0.2.0"
+version = "0.2.1"
 description = "Independent numerical verification of pharmacokinetic summary metrics: reusable golden boundary cases, explicit pharmacometric definitions (PK-01 … PK-06), and ICRA 4-pillar numeric verifier (Hypothesis, mpmath, SymPy, pytest + R14 mutation self-test)."
 readme = "README.md"
 requires-python = ">=3.9"

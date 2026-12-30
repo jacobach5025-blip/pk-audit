@@ -1,4 +1,4 @@
-"""Command-line interface for pk-audit v0.1.0.
+"""Command-line interface for pk-audit v0.2.1.
 
 Commands
 --------

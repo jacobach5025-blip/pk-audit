@@ -1,5 +1,5 @@
 """pk-audit — deterministic, independent numerical checks for pharmacokinetic
-summary metrics (v0.1.0).
+summary metrics (v0.2.1).
 
 Rules PK-01 … PK-06 are specified in ``docs/SPEC.md``.  Every rule recomputes a
 metric from the raw observations (time, concentration) and compares the result
@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-__version__ = "0.1.0"
+__version__ = "0.2.1"
 
 KST = timezone(timedelta(hours=9))
 
@@ -150,8 +150,10 @@ RULE_CATALOG: List[RuleSpec] = [
             "Observations are stably sorted by time; times must be strictly increasing "
             "and concentrations ≥ 0. Linear: Σ (c1+c2)/2 · Δt. Log-linear: for a "
             "segment whose endpoints are both > 0, (c1−c2)·Δt / ln(c1/c2) (c1 == c2 "
-            "→ c1·Δt); if either endpoint is 0 the segment falls back to the linear "
-            "trapezoid and is reported as a fallback segment."
+            "→ c1·Δt), evaluated cancellation-free as L·Δt with "
+            "L = (c_hi−c_lo)/log1p((c_hi−c_lo)/c_lo), c_hi ≥ c_lo > 0; if either "
+            "endpoint is 0 the segment falls back to the linear trapezoid and is "
+            "reported as a fallback segment."
         ),
         checks=(
             "Validate times (strictly increasing) and concentrations (≥ 0); compute "
@@ -468,12 +470,42 @@ def auc_linear(times: Sequence[float], concs: Sequence[Optional[float]]) -> floa
     return total
 
 
+def _loglinear_mean(c1: float, c2: float) -> float:
+    """Logarithmic mean ``(c1 - c2) / ln(c1 / c2)`` of two positive floats.
+
+    Cancellation-free for nearly equal endpoints (v0.2.1 errata): forming the
+    ratio ``c_hi / c_lo`` first rounds it to a multiple of ``2^-52`` before the
+    logarithm, so ``math.log(c_hi / c_lo)`` is badly quantised and the segment
+    area can be off by up to ~50% (33.33% for ``1.5`` vs ``nextafter(1.5)``).
+    Instead the difference ``diff = c_hi - c_lo`` (exact by Sterbenz when the
+    ratio is within 2) is taken on the raw observations, the relative
+    difference ``x = diff / c_lo`` is formed, and ``ln(1 + x)`` is evaluated
+    with ``math.log1p``.  The result is symmetric in its arguments and has
+    relative error of a few ulps across the float64 range.
+    """
+    if c1 == c2:
+        return c1
+    c_hi, c_lo = (c1, c2) if c1 > c2 else (c2, c1)
+    diff = c_hi - c_lo
+    x = diff / c_lo
+    if math.isinf(x):
+        # ratio exceeds the float64 range: the log-space denominator is large
+        # (>= ~709), so subtracting the two logarithms has no cancellation.
+        return diff / (math.log(c_hi) - math.log(c_lo))
+    return diff / math.log1p(x)
+
+
 def auc_loglinear(times: Sequence[float], concs: Sequence[Optional[float]]) -> Tuple[float, List[Dict[str, Any]]]:
     """Log-linear trapezoidal AUC with a linear fallback at zero endpoints.
 
     Returns ``(auc, fallback_segments)``.  A segment uses the log formula only
     when both endpoints are > 0; otherwise the linear trapezoid is used and the
     segment is listed in ``fallback_segments``.
+
+    The log-linear segment area is ``log_mean(c1, c2) * dt`` with
+    ``log_mean = (c_hi - c_lo) / log1p((c_hi - c_lo) / c_lo)`` — the same
+    definition as ``(c1 - c2) / ln(c1 / c2)``, evaluated without the
+    near-equal cancellation that affected v0.2.0 (see ``_loglinear_mean``).
     """
     t, c, _ = _order_by_time(times, concs)
     _auc_validate(t, c)
@@ -487,7 +519,7 @@ def auc_loglinear(times: Sequence[float], concs: Sequence[Optional[float]]) -> T
             if c1 == c2:
                 area = c1 * dt
             else:
-                area = (c1 - c2) * dt / math.log(c1 / c2)
+                area = _loglinear_mean(c1, c2) * dt
         else:
             area = 0.5 * (c1 + c2) * dt
             fallback.append({"t1": t[i], "c1": c1, "t2": t[i + 1], "c2": c2, "linear_area": area})

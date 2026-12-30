@@ -1,4 +1,4 @@
-"""Tests for pk-audit v0.1.0 — computations, rules PK-01 … PK-06, golden suite, CLI."""
+"""Tests for pk-audit v0.2.1 — computations, rules PK-01 … PK-06, golden suite, CLI."""
 
 from __future__ import annotations
 
@@ -534,7 +534,7 @@ def test_cli_demo_full_output_and_files(tmp_path, capsys):
     assert rc == 0
     assert "## A. Golden boundary cases" in out
     assert "## B. Rule self-test" in out
-    assert md_path.read_text(encoding="utf-8").startswith("# pk-audit v0.1.0")
+    assert md_path.read_text(encoding="utf-8").startswith("# pk-audit v0.2.1")
     payload = json.loads(json_path.read_text(encoding="utf-8"))
     assert payload["summary"]["all_ok"] is True
     assert payload["summary"]["golden_pass"] == 6
@@ -642,6 +642,7 @@ def test_examples_demo_output_matches_current_run():
 
 
 def test_package_version_and_exports():
-    assert pk_audit.__version__ == "0.2.0"
+    assert pk_audit.__version__ == "0.2.1"
+    assert rules.__version__ == "0.2.1"
     for name in ("run_case", "RULE_CATALOG", "run_golden_suite", "cmin_tmin", "ctrough", "auc_loglinear"):
         assert hasattr(pk_audit, name)

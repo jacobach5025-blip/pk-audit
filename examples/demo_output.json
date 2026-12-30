@@ -1,7 +1,7 @@
 {
   "tool": "pk-audit",
-  "version": "0.1.0",
-  "generated_kst": "2026-12-29 21:51 KST",
+  "version": "0.2.1",
+  "generated_kst": "2026-12-30 22:50 KST",
   "golden": {
     "suite_id": "cmin_tmin",
     "title": "Pharmpy #5122 boundary cases — Cmin/Tmin vs Ctrough (label-invariant)",

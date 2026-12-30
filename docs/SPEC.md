@@ -1,9 +1,9 @@
-# pk-audit v0.1.0 — Specification
+# pk-audit v0.2.1 — Specification
 
-**업데이트: 2026-12-29 21:50 KST** · Version 0.1.0 · MIT License · Author: Gilboda (@gilboda1)
+**업데이트: 2026-12-30 22:50 KST** · Version 0.2.1 · MIT License · Author: Gilboda (@gilboda1)
 
 This document fixes the **pharmacometric definitions, boundary conditions and
-decision criteria** that pk-audit v0.1.0 checks. Every rule recomputes a metric
+decision criteria** that pk-audit v0.2.1 checks. Every rule recomputes a metric
 from raw observations and compares the result with the values a case supplies
 (`reported` from the software under audit and/or `expected` from a golden
 reference). The specification is deliberately small and explicit: if a
@@ -168,6 +168,14 @@ concentrations **≥ 0**; otherwise AUC is undefined (FAIL).
   AUC_seg = (c_i − c_{i+1}) · (t_{i+1} − t_i) / ln(c_i / c_{i+1})   for c_i ≠ c_{i+1} > 0
   AUC_seg = c_i · (t_{i+1} − t_i)                                    for c_i = c_{i+1} > 0
 
+  Implementation note (v0.2.1): the same logarithmic-mean formula is evaluated
+  without near-equal cancellation as AUC_seg = L · (t_{i+1} − t_i) with
+  L = (c_hi − c_lo) / log1p((c_hi − c_lo) / c_lo), c_hi = max(c_i, c_{i+1}),
+  c_lo = min(c_i, c_{i+1}) > 0; when (c_hi − c_lo) / c_lo overflows float64,
+  L = (c_hi − c_lo) / (ln c_hi − ln c_lo). (v0.2.0 computed
+  (c_i − c_{i+1}) / ln(c_i / c_{i+1}) directly, which lost the ratio's
+  precision when c_i ≈ c_{i+1}: see Self-Audit Errata in README.)
+
   If either endpoint is 0, the segment falls back to the linear trapezoid and is
   listed in `evidence.loglinear_fallback_segments`. A reported log-linear AUC
   that matches this fallback convention returns **WARN** (state the convention
@@ -277,7 +285,7 @@ Cmin.
 
 * Only observed-data summary metrics are covered; compartmental modelling,
   steady-state accumulation, partial AUC, interpolation and dosing-history
-  handling (multiple doses / dose IDs) are out of scope for v0.1.0.
+  handling (multiple doses / dose IDs) are out of scope for v0.2.1.
 * The definitions encode one explicit convention each (e.g. first reach on ties,
   linear fallback at zero endpoints for log-linear AUC). Software that uses a
   different but stated convention will get a FAIL/WARN that names the convention.
@@ -293,5 +301,7 @@ Cmin.
 | Version | Time (KST) | Change |
 | --- | --- | --- |
 | v0.1.0 | 2026-12-29 21:50 KST | Initial local draft — rules PK-01 … PK-06, golden suite `cmin_tmin` (6 Pharmpy #5122 boundary cases + Cmin vs Ctrough), CLI (`demo` / `check` / `rules`), pytest suite |
+| v0.2.0 | 2026-12-30 18:44 KST | ICRA 4-pillar numeric verifier `pk_audit/icra.py` (Bateman stable + mpmath references + R14 mutation suite); no rule code changed |
+| v0.2.1 | 2026-12-30 22:50 KST | PK-04 errata — log-linear AUC near-equal cancellation fixed (`_loglinear_mean`, `math.log1p`; up to ~50% error at one ulp removed); 5-fixture regression + Hypothesis/mpmath precision tests |
 
-**업데이트: 2026-12-29 21:50 KST**
+**업데이트: 2026-12-30 22:50 KST**

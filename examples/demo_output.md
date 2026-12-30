@@ -1,6 +1,6 @@
-# pk-audit v0.1.0 — demo self-test
+# pk-audit v0.2.1 — demo self-test
 
-**업데이트: 2026-12-29 21:51 KST** · version 0.1.0 · MIT License · Gilboda (@gilboda1)
+**업데이트: 2026-12-30 22:50 KST** · version 0.2.1 · MIT License · Gilboda (@gilboda1)
 
 Deterministic self-test of the reference implementation: six golden boundary cases (pharmpy/pharmpy#5122) re-run under four row-label schemes, plus one control and injected counterexamples for every rule PK-01 … PK-06. It is not an audit of any external project.
 
@@ -121,4 +121,4 @@ _AUC_loglinear = 9.713475204 uses a linear fallback on 1 zero-endpoint segment(s
 | **PK-05** | BLQ handling — an explicit policy (zero / LLOQ/2 / drop) is required |
 | **PK-06** | tau boundaries and unit dimensions |
 
-**업데이트: 2026-12-29 21:51 KST**
+**업데이트: 2026-12-30 22:50 KST**

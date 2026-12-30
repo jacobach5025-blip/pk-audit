@@ -1,4 +1,4 @@
-"""Markdown and JSON renderers for pk-audit v0.1.0."""
+"""Markdown and JSON renderers for pk-audit v0.2.1."""
 
 from __future__ import annotations
 
